@@ -965,3 +965,15 @@ test('a stationary pointer on the held piece does not block a new board drag', a
     return __YT.G.cur.x > x;
   }), true);
 });
+
+test('Space hard-drops after mouse dismissal of a dialog and keyboard resume', async () => {
+  for (const [item, button] of [['how', 'data-ok'], ['clear', 'data-close']]) {
+    await page.evaluate(() => __YT.newGame());
+    await page.locator('#menuBtn').click();
+    await page.locator(`[data-menu="${item}"]`).click();
+    await page.locator(`#modal button[${button}]`).click();
+    await page.keyboard.press('p');
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => __YT.G.board.flat().filter(Boolean).length), 4, item);
+  }
+});

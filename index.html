@@ -1519,9 +1519,11 @@ function trapTab(e,container,fallback){
 function trapModalTab(e){
   if(modal) trapTab(e,modal,modal.querySelector('.modal-card'));
 }
-function closeModal(){
+function closeModal(restoreFocus=true){
+  if(!restoreFocus&&modal&&modal.contains(document.activeElement)) document.activeElement.blur();
   if(modal){ modal.hidden=true; modalOk=null; }
   let back=modalPrevFocus; modalPrevFocus=null;
+  if(!restoreFocus) return;   /* 指针关闭后，空格仍用于硬降 */
   /* 打开弹窗时菜单已收起，原焦点元素不可见了 —— 退回顶栏菜单按钮，键盘用户不会掉进 <body>。
      注：当前 openModal 只有菜单这一个入口，所以这条回退几乎总会命中；
      modalPrevFocus 的「还原到原元素」分支是为将来其它入口预留的，不是死代码。 */
@@ -1530,9 +1532,9 @@ function closeModal(){
 }
 if(modal){
   modal.addEventListener('click',function(e){
-    if(e.target.closest('[data-close]')){ closeModal(); return; }
+    if(e.target.closest('[data-close]')){ closeModal(e.detail===0); return; }
     if(e.target.closest('[data-ok]')){
-      const fn=modalOk; closeModal();
+      const fn=modalOk; closeModal(e.detail===0);
       if(fn) fn();
     }
   });
