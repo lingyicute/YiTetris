@@ -859,6 +859,7 @@ function nextType(){
   return G.bag.pop();
 }
 function spawn(type){
+  T=null;   /* 旧方块的触点不能占用新方块的手势 */
   const t=type||G.next.shift();
   while(G.next.length<3) G.next.push(nextType());
   const m=SHAPES[t][0];

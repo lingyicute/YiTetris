@@ -949,3 +949,19 @@ test('a slow diagonal drag is not a hard drop even without an axis lock', async 
     return [afterDrag, __YT.G.cur !== piece];
   }), [true, true]);
 });
+
+test('a stationary pointer on the held piece does not block a new board drag', async () => {
+  assert.equal(await page.evaluate(() => {
+    const board = document.getElementById('board');
+    const fire = (type, id, x) => board.dispatchEvent(new PointerEvent(type,
+      {pointerId: id, pointerType: 'touch', button: 0, clientX: x, clientY: 100}));
+    fire('pointerdown', 1, 100);
+    __YT.doHold();
+    const x = __YT.G.cur.x;
+    fire('pointerdown', 2, 100);
+    fire('pointerup', 1, 100);
+    fire('pointermove', 2, 200);
+    fire('pointerup', 2, 200);
+    return __YT.G.cur.x > x;
+  }), true);
+});
