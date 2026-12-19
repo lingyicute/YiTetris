@@ -1870,32 +1870,36 @@ function bindGestures(){
       t0:performance.now(),moved:false,axis:0};
     if(boardCv.setPointerCapture){ try{ boardCv.setPointerCapture(e.pointerId); }catch(err){} }
   });
-  boardCv.addEventListener('pointermove',function(e){
+  /* 末段位移可能只出现在 pointerup；先判断快速手势，再结算剩余整格。 */
+  function drag(e){
     if(!T||T.id!==e.pointerId) return;
     if(G.status!=='playing'||G.cur!==T.piece){ T=null; return; }
     e.preventDefault();
-    const cell=Math.max(20,(boardCv._w||300)/COLS*0.92);
-    const dx=e.clientX-T.x, dy=e.clientY-T.y;
-    const adx=Math.abs(e.clientX-T.sx), ady=Math.abs(e.clientY-T.sy);
-    if(T.axis===0){ if(adx>ady+8) T.axis=1; else if(ady>adx+8) T.axis=2; }
-    if(T.axis===1){
-      const steps=Math.min(COLS,Math.floor(Math.abs(dx)/cell)), dir=dx<0?-1:1;
-      for(let i=0;i<steps;i++){ doMove(dir); T.x+=dir*cell; T.moved=true; }
-    }else if(T.axis===2&&dy>0){
-      const steps=Math.min(ROWS,Math.floor(dy/cell));
-      for(let i=0;i<steps;i++){ softStep(); T.y+=cell; T.moved=true; }
+    const g=T, end=e.type==='pointerup';
+    if(end) T=null;
+    const sx=e.clientX-g.sx, sy=e.clientY-g.sy;
+    const adx=Math.abs(sx), ady=Math.abs(sy);
+    if(g.axis===0){ if(adx>ady+8) g.axis=1; else if(ady>adx+8) g.axis=2; }
+    if(end){
+      const dt=Math.max(1,performance.now()-g.t0);
+      if(!g.moved&&adx<14&&ady<14&&dt<320) return rotate(1);
+      if(g.axis!==1&&ady>adx&&adx<70){
+        if(!g.moved&&sy<-56&&dt<420) return doHold();
+        if(sy>60&&sy/dt>0.85) return hardDrop();
+      }
     }
-  });
-  boardCv.addEventListener('pointerup',function(e){
-    if(!T||T.id!==e.pointerId) return;
-    const gesture=T; T=null;
-    if(G.status!=='playing'||G.cur!==gesture.piece) return;
-    const dt=Math.max(1,performance.now()-gesture.t0);
-    const dx=e.clientX-gesture.sx, dy=e.clientY-gesture.sy;
-    if(!gesture.moved&&Math.abs(dx)<14&&Math.abs(dy)<14&&dt<320) rotate(1);
-    else if(!gesture.moved&&gesture.axis!==1&&dy<-56&&Math.abs(dx)<70&&dt<420) doHold();
-    else if(gesture.axis!==1&&dy>60&&Math.abs(dx)<70&&dy/dt>0.85) hardDrop();
-  });
+    const cell=Math.max(20,(boardCv._w||300)/COLS*0.92);
+    const dx=e.clientX-g.x, dy=e.clientY-g.y;
+    if(g.axis===1){
+      const steps=Math.min(COLS,Math.floor(Math.abs(dx)/cell)), dir=dx<0?-1:1;
+      for(let i=0;i<steps;i++){ doMove(dir); g.x+=dir*cell; g.moved=true; }
+    }else if(g.axis===2&&dy>0){
+      const steps=Math.min(ROWS,Math.floor(dy/cell));
+      for(let i=0;i<steps;i++){ softStep(); g.y+=cell; g.moved=true; }
+    }
+  }
+  boardCv.addEventListener('pointermove',drag);
+  boardCv.addEventListener('pointerup',drag);
   const cancel=function(e){ if(T&&T.id===e.pointerId) T=null; };
   boardCv.addEventListener('pointercancel',cancel);
   boardCv.addEventListener('lostpointercapture',cancel);

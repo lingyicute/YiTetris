@@ -1003,3 +1003,34 @@ test('a short soft-drop pointer tap ignores cancellation and replacement pieces'
     return [...scores, __YT.G.score];
   }), [0, 0, 1, 1]);
 });
+
+test('board drags include the final pointerup position without repeating earlier steps', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const board = document.getElementById('board');
+    const cell = Math.max(20, board._w / __YT.CONST.COLS * 0.92);
+    const fire = (type, x, y) => board.dispatchEvent(new PointerEvent(type,
+      {pointerId: 1, button: 0, clientX: 100 + x * cell, clientY: 100 + y * cell}));
+    const piece = __YT.G.cur, {x, y} = piece;
+    let now = 0;
+    performance.now = () => now;
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 1.2, 0);
+    fire('pointerup', 3.2, 0);
+    fire('pointerdown', 0, 0);
+    now += 500;
+    fire('pointerup', 0, 3.2);
+    return [piece.x - x, piece.y - y, __YT.G.score];
+  }), [3, 3, 3]);
+});
+
+test('a mostly horizontal release cannot hard-drop before the first pointermove', async () => {
+  assert.equal(await page.evaluate(() => {
+    const piece = __YT.G.cur;
+    const board = document.getElementById('board');
+    const fire = (type, x, y) => board.dispatchEvent(new PointerEvent(type,
+      {pointerId: 1, button: 0, clientX: x, clientY: y}));
+    fire('pointerdown', 100, 100);
+    fire('pointerup', 169, 161);
+    return __YT.G.cur === piece;
+  }), true);
+});
