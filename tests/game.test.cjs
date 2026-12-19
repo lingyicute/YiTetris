@@ -1059,3 +1059,13 @@ test('restart and hold each paint the piece previews once', async () => {
     return [restart, paints - restart];
   }), [1, 1]);
 });
+
+test('hard drop stops at the first overhang and scores only the distance travelled', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const {G, hardDrop} = __YT;
+    G.cur = {type: 'I', rot: 0, x: 2, y: -1};
+    G.board[6][5] = 'T';
+    hardDrop();
+    return [G.score, G.board[5].slice(2, 6), G.board[6][5], document.getElementById('scoreVal').textContent];
+  }), [10, ['I', 'I', 'I', 'I'], 'T', '10']);
+});

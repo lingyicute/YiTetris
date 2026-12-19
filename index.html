@@ -876,9 +876,8 @@ function tryMove(dx,dy){
   if(!G.cur||G.status!=='playing') return false;
   const nx=G.cur.x+dx, ny=G.cur.y+dy;
   if(collide(G.cur.type,G.cur.rot,nx,ny)) return false;
-  const grounded=collide(G.cur.type,G.cur.rot,G.cur.x,G.cur.y+1);
+  if(dx!==0) touchLock(collide(G.cur.type,G.cur.rot,G.cur.x,G.cur.y+1));
   G.cur.x=nx; G.cur.y=ny;
-  if(dx!==0) touchLock(grounded);
   return true;
 }
 /* 按移动前是否着地计数：同一帧内的操作也必须消耗额度。
@@ -919,9 +918,9 @@ function softStep(){
 }
 function hardDrop(){
   if(!G.cur||G.status!=='playing') return;
-  let cells=0;
-  while(tryMove(0,1)) cells++;
-  G.score+=cells*2;
+  const y=ghostY();
+  G.score+=(y-G.cur.y)*2;
+  G.cur.y=y;
   lockPiece();
 }
 function doHold(){
@@ -1089,6 +1088,7 @@ function step(dt){
       G.dropAcc-=g;
       if(!tryMove(0,1)) G.dropAcc=0;
     }
+    if(G.lockAcc===0) continue;
     if(collide(G.cur.type,G.cur.rot,G.cur.x,G.cur.y+1)){
       if(G.lockAcc>=LOCK_DELAY) lockPiece();
     }else if(G.lockResets<MAX_LOCK_RESETS){
