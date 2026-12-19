@@ -930,8 +930,6 @@ function doHold(){
   if(G.hold){ const h=G.hold; G.hold=t; G.cur=null; spawn(h); }
   else { G.hold=t; G.cur=null; spawn(); }
   G.canHold=false;
-  renderPreviews();
-  updateHud();
 }
 function lockPiece(){
   const cur=G.cur; if(!cur||G.status!=='playing') return;
@@ -1022,7 +1020,7 @@ function newGame(diff){
   while(G.next.length<3) G.next.push(nextType());
   spawn();
   updatePauseBtn();
-  updateHud(); updateDiffChips(); renderPreviews(); updateDanger(); render();
+  updateHud(); updateDiffChips(); updateDanger(); render();
 }
 function pauseGame(){
   activationEpoch++;
@@ -2036,7 +2034,6 @@ function init(){
   /* 尺寸自适应 */
   sizeAll();
   newGame(G.diff);
-  if(!G.next.length) renderPreviews();
 }
 
 /* 调试与测试入口（不影响游戏） */

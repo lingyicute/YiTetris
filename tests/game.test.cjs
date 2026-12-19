@@ -1046,3 +1046,16 @@ test('soft drop changes only the score text and idle HUD refreshes do not rewrit
     return observer.takeRecords().map(r => r.target.id);
   }), ['scoreVal']);
 });
+
+test('restart and hold each paint the piece previews once', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    let paints = 0;
+    const ctx = document.getElementById('nextCv').getContext('2d');
+    const clear = ctx.clearRect.bind(ctx);
+    ctx.clearRect = (...args) => { paints++; clear(...args); };
+    __YT.newGame();
+    const restart = paints;
+    __YT.doHold();
+    return [restart, paints - restart];
+  }), [1, 1]);
+});
