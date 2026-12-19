@@ -810,6 +810,7 @@ const G={
   clear:null
 };
 let moveDir=0, dasAcc=0, dasCharged=false, softHeld=false, softAcc=0;
+let softTap=null;   /* 首次连降前松开，给原方块补一次软降 */
 const heldInputs=new Map();   /* 按来源记录，避免别名键/多指互相释放 */
 
 const bestKey = d => 'yitetris.best.'+d;
@@ -1085,7 +1086,7 @@ function step(dt){
     if(moveDir&&dasAcc>=shiftDelay){
       dasAcc-=shiftDelay; dasCharged=true; doMove(moveDir);
     }
-    if(softHeld&&softAcc>=SOFT_MS){ softAcc-=SOFT_MS; softStep(); }
+    if(softHeld&&softAcc>=SOFT_MS){ softAcc-=SOFT_MS; softTap=null; softStep(); }
     if(G.dropAcc>=g){
       G.dropAcc-=g;
       if(!tryMove(0,1)) G.dropAcc=0;
@@ -1691,7 +1692,7 @@ const ACTIONS={
 function resetInput(){
   heldInputs.forEach(input=>{ if(input.button) input.button.classList.remove('active'); });
   heldInputs.clear();
-  moveDir=0; dasAcc=0; dasCharged=false; softHeld=false; softAcc=0;
+  moveDir=0; dasAcc=0; dasCharged=false; softHeld=false; softAcc=0; softTap=null;
   T=null;
 }
 function syncInput(){
@@ -1705,7 +1706,10 @@ function syncInput(){
     moveDir=dir; dasAcc=0; dasCharged=false;
     if(dir) doMove(dir);
   }
-  if(soft!==softHeld) softAcc=0;
+  if(soft!==softHeld){
+    softAcc=0;
+    softTap=soft?G.cur:null;
+  }
   softHeld=soft;
 }
 function performAction(act){
@@ -1721,14 +1725,16 @@ function pressInput(id,act,button){
   syncInput();
   performAction(act);
 }
-function releaseInput(id){
+function releaseInput(id,cancelled=false){
   const input=heldInputs.get(id);
   if(!input) return;
   heldInputs.delete(id);
   if(input.button&&!Array.from(heldInputs.values()).some(v=>v.button===input.button)){
     input.button.classList.remove('active');
   }
+  const tap=softTap;
   syncInput();
+  if(!cancelled&&!softHeld&&tap&&G.cur===tap) softStep();
 }
 let activationEpoch=0;
 function suspendGame(){ pauseGame(); }
@@ -1838,7 +1844,7 @@ function bindTouchPad(){
       if(btn.setPointerCapture){ try{ btn.setPointerCapture(e.pointerId); }catch(err){} }
       pressInput('pointer:'+e.pointerId,act,btn);
     });
-    const up=function(e){ releaseInput('pointer:'+e.pointerId); };
+    const up=function(e){ releaseInput('pointer:'+e.pointerId,e.type!=='pointerup'); };
     btn.addEventListener('pointerup',up);
     btn.addEventListener('pointercancel',up);
     btn.addEventListener('lostpointercapture',up);

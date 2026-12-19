@@ -977,3 +977,29 @@ test('Space hard-drops after mouse dismissal of a dialog and keyboard resume', a
     assert.equal(await page.evaluate(() => __YT.G.board.flat().filter(Boolean).length), 4, item);
   }
 });
+
+test('a short soft-drop tap advances once, even with overlapping aliases', async () => {
+  await key('ArrowDown');
+  await key('KeyS');
+  await key('ArrowDown', 'keyup');
+  assert.equal(await page.evaluate(() => __YT.G.score), 0);
+  await key('KeyS', 'keyup');
+  assert.equal(await page.evaluate(() => __YT.G.score), 1);
+  await key('ArrowDown');
+  await page.evaluate(() => __YT.step(41));
+  await key('ArrowDown', 'keyup');
+  assert.equal(await page.evaluate(() => __YT.G.score), 2);
+});
+
+test('a short soft-drop pointer tap ignores cancellation and replacement pieces', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const button = document.querySelector('[data-act="soft"]');
+    const fire = type => button.dispatchEvent(new PointerEvent(type, {pointerId: 7, button: 0}));
+    const scores = [];
+    for (const end of ['pointercancel', 'lostpointercapture', 'pointerup']) {
+      fire('pointerdown'); fire(end); scores.push(__YT.G.score);
+    }
+    fire('pointerdown'); __YT.doHold(); fire('pointerup');
+    return [...scores, __YT.G.score];
+  }), [0, 0, 1, 1]);
+});
