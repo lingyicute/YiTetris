@@ -693,9 +693,12 @@ const LS = {
   }
 };
 function rr(c,x,y,w,h,r){
+  c.beginPath();
+  addRect(c,x,y,w,h,r);
+}
+function addRect(c,x,y,w,h,r){
   if(w<=0||h<=0) return;
   r=Math.min(r,w/2,h/2);
-  c.beginPath();
   c.moveTo(x+r,y);
   c.arcTo(x+w,y,x+w,y+h,r);
   c.arcTo(x+w,y+h,x,y+h,r);
@@ -1266,19 +1269,28 @@ function boardChanged(){
   return !!G.clear||!d||d.clear||d.board!==G.board||d.cur!==p||d.status!==G.status||
     (p&&(d.x!==p.x||d.y!==p.y||d.rot!==p.rot||d.type!==p.type));
 }
+/* 底格路径使用 CSS 像素；颜色与像素比由绘制时的画布状态决定。 */
+let grid=null;
+function gridPaths(cell){
+  if(grid&&grid.cell===cell&&grid.skin===skin) return grid.paths;
+  const paths=[], g=tileGeom(cell);
+  for(let r=0;r<ROWS;r++){
+    for(let col=0;col<COLS;col++){
+      const path=new Path2D();
+      addRect(path,col*cell+g.pad,r*cell+g.pad,g.s,g.s,g.r);
+      paths.push(path);
+    }
+  }
+  grid={cell:cell,skin:skin,paths:paths};
+  return paths;
+}
 function render(){
   const c=boardCv&&boardCv._ctx;
   if(!c||!C) return;
   const w=boardCv._w, h=boardCv._h, cell=w/COLS;
   c.clearRect(0,0,w,h);
   c.fillStyle=C.cellBg;
-  for(let r=0;r<ROWS;r++){
-    for(let col=0;col<COLS;col++){
-      const g=cellRect(col*cell,r*cell,cell);
-      rr(c,g.x,g.y,g.s,g.s,g.r);
-      c.fill();
-    }
-  }
+  for(const path of gridPaths(cell)) c.fill(path);
   for(let r=0;r<ROWS;r++){
     for(let col=0;col<COLS;col++){
       const t=G.board[r]&&G.board[r][col];

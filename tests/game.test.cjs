@@ -1069,3 +1069,24 @@ test('hard drop stops at the first overhang and scores only the distance travell
     return [G.score, G.board[5].slice(2, 6), G.board[6][5], document.getElementById('scoreVal').textContent];
   }), [10, ['I', 'I', 'I', 'I'], 'T', '10']);
 });
+
+test('board grid paths survive movement but refresh for skin and size changes', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const board = document.getElementById('board');
+    const ctx = board.getContext('2d'), fill = ctx.fill.bind(ctx);
+    const paths = new Set();
+    ctx.fill = (...args) => {
+      if (args[0] instanceof Path2D) paths.add(args[0]);
+      fill(...args);
+    };
+    const cells = __YT.CONST.COLS * __YT.CONST.ROWS;
+    __YT.render();
+    __YT.tryMove(1, 0); __YT.render();
+    const moved = paths.size;
+    document.getElementById('skinToggle').click();
+    const changed = paths.size;
+    board.style.width = '211px';
+    __YT.sizeAll();
+    return [moved / cells, changed / cells, paths.size / cells];
+  }), [1, 2, 3]);
+});
