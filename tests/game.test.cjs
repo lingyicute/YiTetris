@@ -1034,3 +1034,15 @@ test('a mostly horizontal release cannot hard-drop before the first pointermove'
     return __YT.G.cur === piece;
   }), true);
 });
+
+test('soft drop changes only the score text and idle HUD refreshes do not rewrite it', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const observer = new MutationObserver(() => {});
+    for (const id of ['scoreVal', 'levelVal', 'linesVal', 'comboVal', 'bestVal', 'heroSub']) {
+      observer.observe(document.getElementById(id), {childList: true});
+    }
+    document.querySelector('[data-act="soft"]').click();
+    __YT.updateHud();
+    return observer.takeRecords().map(r => r.target.id);
+  }), ['scoreVal']);
+});

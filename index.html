@@ -914,14 +914,14 @@ function ghostY(){
 }
 function doMove(dir){ return tryMove(dir,0); }
 function softStep(){
-  if(tryMove(0,1)){ G.score++; G.dropAcc=0; updateHud(); return true; }
+  if(tryMove(0,1)){ G.score++; G.dropAcc=0; setText(scoreVal,G.score); return true; }
   return false;
 }
 function hardDrop(){
   if(!G.cur||G.status!=='playing') return;
   let cells=0;
   while(tryMove(0,1)) cells++;
-  if(cells>0){ G.score+=cells*2; updateHud(); }
+  G.score+=cells*2;
   lockPiece();
 }
 function doHold(){
@@ -1392,14 +1392,17 @@ function renderPreviews(){
 const scoreVal=$('scoreVal'), bestVal=$('bestVal'), levelVal=$('levelVal'), linesVal=$('linesVal'),
       comboVal=$('comboVal'), heroSub=$('heroSub'), boardWrap=$('boardWrap'), overlay=$('overlay'),
       toastEl=$('toast');
+function setText(el,value){
+  if(el&&el.textContent!==String(value)) el.textContent=value;
+}
 function updateHud(){
   const diffCfg=DIFF_KEYS.includes(G.diff)?DIFFS[G.diff]:DIFFS.easy;
-  if(scoreVal) scoreVal.textContent=G.score;
-  if(levelVal) levelVal.textContent=G.level;
-  if(linesVal) linesVal.textContent=G.lines;
-  if(comboVal) comboVal.textContent=Math.max(0,G.combo);
-  if(bestVal) bestVal.textContent=showedBest(G.diff);
-  if(heroSub) heroSub.textContent=diffCfg.name+' · '+COLS+'×'+ROWS;
+  setText(scoreVal,G.score);
+  setText(levelVal,G.level);
+  setText(linesVal,G.lines);
+  setText(comboVal,Math.max(0,G.combo));
+  setText(bestVal,showedBest(G.diff));
+  setText(heroSub,diffCfg.name+' · '+COLS+'×'+ROWS);
 }
 function updateDanger(){
   if(!boardWrap) return;
