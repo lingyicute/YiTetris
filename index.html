@@ -1885,7 +1885,7 @@ function bindGestures(){
     const dx=e.clientX-gesture.sx, dy=e.clientY-gesture.sy;
     if(!gesture.moved&&Math.abs(dx)<14&&Math.abs(dy)<14&&dt<320) rotate(1);
     else if(!gesture.moved&&gesture.axis!==1&&dy<-56&&Math.abs(dx)<70&&dt<420) doHold();
-    else if(gesture.axis!==1&&dy>60&&Math.abs(dx)<70&&(dy/dt>0.85||gesture.axis===0)) hardDrop();
+    else if(gesture.axis!==1&&dy>60&&Math.abs(dx)<70&&dy/dt>0.85) hardDrop();
   });
   const cancel=function(e){ if(T&&T.id===e.pointerId) T=null; };
   boardCv.addEventListener('pointercancel',cancel);

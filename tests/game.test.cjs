@@ -929,3 +929,23 @@ test('combo toast reports the same count as the HUD and the bonus formula', asyn
     return {first, second, hud: document.getElementById('comboVal').textContent};
   }), {first: '+100', second: '+150 · 1 连击', hud: '1'});
 });
+
+test('a slow diagonal drag is not a hard drop even without an axis lock', async () => {
+  assert.deepEqual(await page.evaluate(() => {
+    const board = document.getElementById('board');
+    const fire = (type, x, y) => board.dispatchEvent(new PointerEvent(type,
+      {pointerId: 1, button: 0, clientX: x, clientY: y}));
+    const piece = __YT.G.cur;
+    let now = 0;
+    performance.now = () => now;
+    fire('pointerdown', 100, 100);
+    now = 500;
+    fire('pointermove', 165, 165);
+    fire('pointerup', 165, 165);
+    const afterDrag = __YT.G.cur === piece;
+    fire('pointerdown', 100, 100);
+    now += 50;
+    fire('pointerup', 100, 180);
+    return [afterDrag, __YT.G.cur !== piece];
+  }), [true, true]);
+});
